@@ -16,6 +16,7 @@ async function request(endpoint, options = {}) {
   }
 
   const contentType = response.headers.get("content-type");
+
   const data = contentType?.includes("application/json")
     ? await response.json()
     : await response.text();
@@ -32,7 +33,7 @@ async function request(endpoint, options = {}) {
   return data;
 }
 
-export function getBooks(params = {}, signal) {
+export async function getBooks(params = {}, signal) {
   const searchParams = new URLSearchParams();
 
   Object.entries(params).forEach(([key, value]) => {
@@ -44,7 +45,29 @@ export function getBooks(params = {}, signal) {
   const query = searchParams.toString();
   const endpoint = query ? `/api/books?${query}` : "/api/books";
 
-  return request(endpoint, { signal });
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    signal,
+  });
+
+  const contentType = response.headers.get("content-type");
+
+  const data = contentType?.includes("application/json")
+    ? await response.json()
+    : await response.text();
+
+  if (!response.ok) {
+    const message =
+      typeof data === "object" && data !== null
+        ? data.error || "Something went wrong"
+        : data || "Something went wrong";
+
+    throw new Error(message);
+  }
+
+  return {
+    books: data,
+    total: Number(response.headers.get("X-Total-Count") || data.length),
+  };
 }
 
 export function getBook(id) {

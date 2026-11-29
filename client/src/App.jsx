@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import {
@@ -27,6 +28,13 @@ function App() {
   const [authorFilter, setAuthorFilter] = useState("");
   const [sort, setSort] = useState("createdAt");
   const [order, setOrder] = useState("desc");
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / limit));
 
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState("");
@@ -62,7 +70,7 @@ function App() {
       setLoading(true);
       setError("");
 
-      const data = await getBooks(
+      const result = await getBooks(
         {
           q: search,
           genre,
@@ -70,11 +78,14 @@ function App() {
           author: authorFilter,
           sort,
           order,
+          page,
+          limit,
         },
         signal
       );
 
-      setBooks(data);
+      setBooks(result.books);
+      setTotalCount(result.total);
     } catch (err) {
       if (err.name !== "AbortError") {
         setError(err.message);
@@ -112,14 +123,21 @@ function App() {
     }
   }
 
-  // Reload books whenever filters change
+  // Reload books whenever filters or pagination change
   useEffect(() => {
     const controller = new AbortController();
 
     loadBooks(controller.signal);
 
     return () => controller.abort();
-  }, [search, genre, read, authorFilter, sort, order]);
+  }, [search, genre, read, authorFilter, sort, order, page, limit]);
+
+  // Correct page if deleting the last book on a page
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   // Load authors and statistics when the application starts
   useEffect(() => {
@@ -174,8 +192,8 @@ function App() {
       setAuthorFilter("");
       setSort("createdAt");
       setOrder("desc");
+      setPage(1);
 
-      await loadBooks();
       await loadStats();
     } catch (err) {
       setFormError(err.message);
@@ -317,7 +335,7 @@ function App() {
         </div>
 
         <div className="book-count">
-          <span>{stats?.totalBooks ?? books.length}</span>
+          <span>{stats?.totalBooks ?? totalCount}</span>
           <small>Books</small>
         </div>
       </header>
@@ -450,7 +468,9 @@ function App() {
 
         <div className="section-heading">
           <h2>My Bookshelf</h2>
-          <span>{books.length} books displayed</span>
+          <span>
+            {totalCount} books found · {books.length} displayed
+          </span>
         </div>
 
         {/* Filters */}
@@ -459,10 +479,19 @@ function App() {
             type="search"
             placeholder="Search by title, author or tag..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
           />
 
-          <select value={genre} onChange={(event) => setGenre(event.target.value)}>
+          <select
+            value={genre}
+            onChange={(event) => {
+              setGenre(event.target.value);
+              setPage(1);
+            }}
+          >
             <option value="">All genres</option>
             <option value="fiction">Fiction</option>
             <option value="non-fiction">Non-Fiction</option>
@@ -474,7 +503,10 @@ function App() {
 
           <select
             value={read}
-            onChange={(event) => setRead(event.target.value)}
+            onChange={(event) => {
+              setRead(event.target.value);
+              setPage(1);
+            }}
           >
             <option value="">All books</option>
             <option value="true">Read</option>
@@ -483,7 +515,10 @@ function App() {
 
           <select
             value={authorFilter}
-            onChange={(event) => setAuthorFilter(event.target.value)}
+            onChange={(event) => {
+              setAuthorFilter(event.target.value);
+              setPage(1);
+            }}
           >
             <option value="">All authors</option>
 
@@ -494,7 +529,13 @@ function App() {
             ))}
           </select>
 
-          <select value={sort} onChange={(event) => setSort(event.target.value)}>
+          <select
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(1);
+            }}
+          >
             <option value="createdAt">Date Added</option>
             <option value="title">Title</option>
             <option value="year">Year</option>
@@ -503,10 +544,25 @@ function App() {
 
           <select
             value={order}
-            onChange={(event) => setOrder(event.target.value)}
+            onChange={(event) => {
+              setOrder(event.target.value);
+              setPage(1);
+            }}
           >
             <option value="asc">Ascending</option>
             <option value="desc">Descending</option>
+          </select>
+
+          <select
+            value={limit}
+            onChange={(event) => {
+              setLimit(Number(event.target.value));
+              setPage(1);
+            }}
+          >
+            <option value={10}>10 per page</option>
+            <option value={20}>20 per page</option>
+            <option value={50}>50 per page</option>
           </select>
         </div>
 
@@ -727,6 +783,31 @@ function App() {
                 </div>
               </article>
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && !error && totalCount > 0 && (
+          <div className="pagination">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              Previous
+            </button>
+
+            <span>
+              Page {page} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Next
+            </button>
           </div>
         )}
       </section>
