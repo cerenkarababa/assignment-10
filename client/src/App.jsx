@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import {
@@ -10,7 +9,12 @@ import {
   deleteBook,
 } from "./api/books";
 
-import { getAuthors } from "./api/authors";
+import {
+  getAuthors,
+  createAuthor,
+  updateAuthor,
+  deleteAuthor,
+} from "./api/authors";
 
 import "./App.css";
 
@@ -42,6 +46,18 @@ function App() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+
+  // Author management
+  const [showAuthors, setShowAuthors] = useState(false);
+  const [showAuthorForm, setShowAuthorForm] = useState(false);
+  const [savingAuthor, setSavingAuthor] = useState(false);
+  const [authorError, setAuthorError] = useState("");
+  const [editingAuthorId, setEditingAuthorId] = useState(null);
+
+  const [authorForm, setAuthorForm] = useState({
+    name: "",
+    born: "",
+  });
 
   const [activeBookId, setActiveBookId] = useState(null);
   const [editingBookId, setEditingBookId] = useState(null);
@@ -111,6 +127,85 @@ function App() {
     }
   }
 
+  // Handle author form changes
+  function handleAuthorInputChange(event) {
+    const { name, value } = event.target;
+
+    setAuthorForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  }
+
+  // Open the author form for editing
+  function handleEditAuthor(author) {
+    setEditingAuthorId(author.id);
+
+    setAuthorForm({
+      name: author.name,
+      born: author.born ?? "",
+    });
+
+    setShowAuthorForm(true);
+    setAuthorError("");
+  }
+
+  // Add or update an author
+  async function handleSaveAuthor(event) {
+    event.preventDefault();
+
+    try {
+      setSavingAuthor(true);
+      setAuthorError("");
+
+      const authorData = {
+        name: authorForm.name.trim(),
+      };
+
+      if (authorForm.born !== "") {
+        authorData.born = Number(authorForm.born);
+      }
+
+      if (editingAuthorId) {
+        await updateAuthor(editingAuthorId, authorData);
+      } else {
+        await createAuthor(authorData);
+      }
+
+      await loadAuthors();
+
+      setAuthorForm({
+        name: "",
+        born: "",
+      });
+
+      setEditingAuthorId(null);
+      setShowAuthorForm(false);
+    } catch (err) {
+      setAuthorError(err.message);
+    } finally {
+      setSavingAuthor(false);
+    }
+  }
+
+  // Delete an author
+  async function handleDeleteAuthor(author) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${author.name}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setAuthorError("");
+
+      await deleteAuthor(author.id);
+      await loadAuthors();
+    } catch (err) {
+      setAuthorError(err.message);
+    }
+  }
+
   // Load statistics from the API
   async function loadStats() {
     try {
@@ -144,8 +239,7 @@ function App() {
     loadAuthors();
     loadStats();
   }, []);
-
-  // Handle Add Book form changes
+    // Handle Add Book form changes
   function handleInputChange(event) {
     const { name, value } = event.target;
 
@@ -381,7 +475,133 @@ function App() {
         )}
       </section>
 
-      {/* Books */}
+      {/* Authors */}
+      <section className="book-section authors-section">
+        <div className="section-heading">
+          <h2>Authors</h2>
+
+          <button
+            className="add-button"
+            type="button"
+            onClick={() => setShowAuthors((previous) => !previous)}
+          >
+            {showAuthors
+              ? "Hide Authors"
+              : `Manage Authors (${authors.length})`}
+          </button>
+        </div>
+
+        {showAuthors && (
+          <>
+            <div className="section-heading">
+              <h3>Author List</h3>
+
+              <button
+                type="button"
+                className="add-button"
+                onClick={() => {
+                  setEditingAuthorId(null);
+                  setAuthorForm({ name: "", born: "" });
+                  setAuthorError("");
+                  setShowAuthorForm((previous) => !previous);
+                }}
+              >
+                {showAuthorForm && !editingAuthorId
+                  ? "Cancel"
+                  : "+ Add Author"}
+              </button>
+            </div>
+
+            {authorError && <p className="error">{authorError}</p>}
+
+            {showAuthorForm && (
+              <form className="book-form" onSubmit={handleSaveAuthor}>
+                <h3>
+                  {editingAuthorId ? "Edit Author" : "Add a New Author"}
+                </h3>
+
+                <input
+                  name="name"
+                  placeholder="Author name"
+                  value={authorForm.name}
+                  onChange={handleAuthorInputChange}
+                  maxLength={100}
+                  required
+                />
+
+                <input
+                  name="born"
+                  type="number"
+                  placeholder="Birth year (optional)"
+                  value={authorForm.born}
+                  onChange={handleAuthorInputChange}
+                  min="1000"
+                  max={new Date().getFullYear()}
+                />
+
+                <button type="submit" disabled={savingAuthor}>
+                  {savingAuthor
+                    ? "Saving..."
+                    : editingAuthorId
+                      ? "Save Changes"
+                      : "Save Author"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAuthorForm(false);
+                    setEditingAuthorId(null);
+                    setAuthorForm({ name: "", born: "" });
+                    setAuthorError("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
+
+            {authorsLoading ? (
+              <p className="status">Loading authors...</p>
+            ) : authors.length === 0 ? (
+              <p className="status">No authors found.</p>
+            ) : (
+              <div className="author-list">
+                {authors.map((author) => (
+                  <article className="author-card" key={author.id}>
+                    <div className="author-info">
+                      <h3>{author.name}</h3>
+                      <p>
+                        {author.born
+                          ? `Born ${author.born}`
+                          : "Birth year unknown"}
+                      </p>
+                    </div>
+
+                    <div className="author-actions">
+                      <button
+                        type="button"
+                        onClick={() => handleEditAuthor(author)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="delete-button"
+                        onClick={() => handleDeleteAuthor(author)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+            {/* Books */}
       <section className="book-section">
         <div className="section-heading">
           <h2>My Books</h2>
@@ -468,6 +688,7 @@ function App() {
 
         <div className="section-heading">
           <h2>My Bookshelf</h2>
+
           <span>
             {totalCount} books found · {books.length} displayed
           </span>
@@ -573,8 +794,7 @@ function App() {
         {!loading && !error && books.length === 0 && (
           <p className="status">No books found.</p>
         )}
-
-        {/* Book Cards */}
+                {/* Book Cards */}
         {!loading && !error && books.length > 0 && (
           <div className="book-grid">
             {books.map((book) => (
@@ -698,6 +918,7 @@ function App() {
                         }
                       >
                         <option value="">No rating</option>
+
                         {[1, 2, 3, 4, 5].map((rating) => (
                           <option key={rating} value={rating}>
                             {rating} / 5

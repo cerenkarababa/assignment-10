@@ -108,12 +108,20 @@ router.get("/", async (req, res, next) => {
       };
     }
 
-    // Search filter
-    if (q !== undefined) {
-      const searchRegex = new RegExp(escapeRegex(q), "i");
+   // Search filter: title, author name, and tags
+if (q !== undefined) {
+  const searchRegex = new RegExp(escapeRegex(q), "i");
 
-      filter.title = searchRegex;
-    }
+  const matchingAuthors = await Author.find({
+    name: searchRegex,
+  }).select("_id");
+
+  filter.$or = [
+    { title: searchRegex },
+    { tags: searchRegex },
+    { author: { $in: matchingAuthors.map((author) => author._id) } },
+  ];
+}
 
     // Sorting
     const allowedSortFields = [
