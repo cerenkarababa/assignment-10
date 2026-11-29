@@ -1,4 +1,3 @@
-
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 async function request(endpoint, options = {}) {
@@ -16,10 +15,18 @@ async function request(endpoint, options = {}) {
     return null;
   }
 
-  const data = await response.json();
+  const contentType = response.headers.get("content-type");
+  const data = contentType?.includes("application/json")
+    ? await response.json()
+    : await response.text();
 
   if (!response.ok) {
-    throw new Error(data.error || "Something went wrong");
+    const message =
+      typeof data === "object" && data !== null
+        ? data.error || "Something went wrong"
+        : data || "Something went wrong";
+
+    throw new Error(message);
   }
 
   return data;
@@ -72,5 +79,5 @@ export function deleteBook(id) {
 }
 
 export function getStats() {
-  return request("/api/stats");
+  return request("/api/books/stats");
 }
