@@ -249,9 +249,20 @@ function App() {
     }));
   }
 
-  // Add a new book
+    // Add a new book
   async function handleAddBook(event) {
     event.preventDefault();
+
+    const tags = newBook.tags
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+
+    // Validate maximum tag count
+    if (tags.length > 5) {
+      setFormError("You can add a maximum of 5 tags.");
+      return;
+    }
 
     try {
       setSaving(true);
@@ -264,12 +275,10 @@ function App() {
         genre: newBook.genre,
         read: false,
         rating: null,
-        tags: newBook.tags
-          .split(",")
-          .map((tag) => tag.trim())
-          .filter(Boolean),
+        tags,
       });
 
+      // Reset form
       setNewBook({
         title: "",
         author: "",
@@ -280,6 +289,7 @@ function App() {
 
       setShowForm(false);
 
+      // Reset filters
       setSearch("");
       setGenre("");
       setRead("");
@@ -288,6 +298,7 @@ function App() {
       setOrder("desc");
       setPage(1);
 
+      // Refresh statistics
       await loadStats();
     } catch (err) {
       setFormError(err.message);
@@ -295,46 +306,6 @@ function App() {
       setSaving(false);
     }
   }
-
-  // Toggle a book's read status
-  async function handleToggleRead(book) {
-    try {
-      setActiveBookId(book.id);
-      setError("");
-
-      await patchBook(book.id, {
-        read: !book.read,
-        rating: book.read ? null : book.rating,
-      });
-
-      await loadBooks();
-      await loadStats();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActiveBookId(null);
-    }
-  }
-
-  // Update a book's rating
-  async function handleRatingChange(book, rating) {
-    try {
-      setActiveBookId(book.id);
-      setError("");
-
-      await patchBook(book.id, {
-        rating,
-      });
-
-      await loadBooks();
-      await loadStats();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setActiveBookId(null);
-    }
-  }
-
   // Delete a book
   async function handleDeleteBook(book) {
     const confirmed = window.confirm(
