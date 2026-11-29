@@ -331,3 +331,59 @@ select:focus {
     font-size: 22px;
   }
 }
+/* Genre Distribution */
+.genre-stats {
+  margin-top: 24px;
+  padding: 24px;
+  background: #fffdf9;
+  border: 1px solid #e8e0d5;
+  border-radius: 14px;
+}
+
+.genre-stats h3 {
+  margin: 0 0 20px;
+  color: #5b4935;
+  font-size: 1.2rem;
+}
+
+.genre-stat-item {
+  margin-bottom: 16px;
+}
+
+.genre-stat-item:last-child {
+  margin-bottom: 0;
+}
+
+.genre-stat-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  color: #77634e;
+  font-size: 0.9rem;
+}
+
+.genre-stat-info strong {
+  color: #5b4935;
+}
+
+.genre-bar {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  background: #eee7dc;
+  border-radius: 999px;
+}
+
+.genre-bar-fill {
+  height: 100%;
+  background: #806348;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+@media (max-width: 600px) {
+  .genre-stats {
+    padding: 18px;
+  }
+}

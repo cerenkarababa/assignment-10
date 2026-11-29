@@ -434,7 +434,7 @@ function App() {
         </div>
       </header>
 
-      {/* Statistics */}
+            {/* Statistics */}
       <section className="stats-section">
         <div className="section-heading">
           <h2>Reading Statistics</h2>
@@ -447,31 +447,76 @@ function App() {
         )}
 
         {stats && (
-          <div className="stats-grid">
-            <article className="stat-card">
-              <span className="stat-label">Total Books</span>
-              <strong>{stats.totalBooks}</strong>
-            </article>
+          <>
+            <div className="stats-grid">
+              <article className="stat-card">
+                <span className="stat-label">Total Books</span>
+                <strong>{stats.totalBooks}</strong>
+              </article>
 
-            <article className="stat-card">
-              <span className="stat-label">Books Read</span>
-              <strong>{stats.readBooks}</strong>
-            </article>
+              <article className="stat-card">
+                <span className="stat-label">Books Read</span>
+                <strong>{stats.readBooks}</strong>
+              </article>
 
-            <article className="stat-card">
-              <span className="stat-label">Unread Books</span>
-              <strong>{stats.unreadBooks}</strong>
-            </article>
+              <article className="stat-card">
+                <span className="stat-label">Unread Books</span>
+                <strong>{stats.unreadBooks}</strong>
+              </article>
 
-            <article className="stat-card">
-              <span className="stat-label">Average Rating</span>
-              <strong>
-                {stats.averageRating === null
-                  ? "N/A"
-                  : `${stats.averageRating} / 5`}
-              </strong>
-            </article>
-          </div>
+              <article className="stat-card">
+                <span className="stat-label">Average Rating</span>
+                <strong>
+                  {stats.averageRating === null
+                    ? "N/A"
+                    : `${stats.averageRating} / 5`}
+                </strong>
+              </article>
+            </div>
+
+            {/* Genre Distribution */}
+            <div className="genre-stats">
+              <h3>Books by Genre</h3>
+
+              {Object.keys(stats.byGenre || {}).length === 0 ? (
+                <p className="status">No genre data available.</p>
+              ) : (
+                Object.entries(stats.byGenre)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([genreName, count]) => {
+                    const maxCount = Math.max(
+                      ...Object.values(stats.byGenre),
+                      1
+                    );
+
+                    const percentage = (count / maxCount) * 100;
+
+                    return (
+                      <div className="genre-stat-item" key={genreName}>
+                        <div className="genre-stat-info">
+                          <span>
+                            {genreName
+                              .replace("-", " ")
+                              .replace(/\b\w/g, (char) =>
+                                char.toUpperCase()
+                              )}
+                          </span>
+
+                          <strong>{count}</strong>
+                        </div>
+
+                        <div className="genre-bar">
+                          <div
+                            className="genre-bar-fill"
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+          </>
         )}
       </section>
 
