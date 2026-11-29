@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+
 import {
   getBooks,
   getStats,
@@ -8,17 +8,25 @@ import {
   patchBook,
   deleteBook,
 } from "./api/books";
+
+import { getAuthors } from "./api/authors";
+
 import "./App.css";
 
 function App() {
   const [books, setBooks] = useState([]);
+  const [authors, setAuthors] = useState([]);
+
   const [loading, setLoading] = useState(true);
+  const [authorsLoading, setAuthorsLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("");
   const [read, setRead] = useState("");
-  const [sort, setSort] = useState("id");
-  const [order, setOrder] = useState("asc");
+  const [authorFilter, setAuthorFilter] = useState("");
+  const [sort, setSort] = useState("createdAt");
+  const [order, setOrder] = useState("desc");
 
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState("");
@@ -26,16 +34,18 @@ function App() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+
   const [activeBookId, setActiveBookId] = useState(null);
+  const [editingBookId, setEditingBookId] = useState(null);
 
   const [newBook, setNewBook] = useState({
     title: "",
     author: "",
     year: "",
     genre: "fiction",
+    tags: "",
   });
 
-  const [editingBookId, setEditingBookId] = useState(null);
   const [editBook, setEditBook] = useState({
     title: "",
     author: "",
@@ -43,15 +53,24 @@ function App() {
     genre: "fiction",
     read: false,
     rating: null,
+    tags: "",
   });
 
+  // Load books from the API
   async function loadBooks(signal) {
     try {
       setLoading(true);
       setError("");
 
       const data = await getBooks(
-        { q: search, genre, read, sort, order },
+        {
+          q: search,
+          genre,
+          read,
+          author: authorFilter,
+          sort,
+          order,
+        },
         signal
       );
 
@@ -67,9 +86,25 @@ function App() {
     }
   }
 
+  // Load authors from the API
+  async function loadAuthors() {
+    try {
+      setAuthorsLoading(true);
+
+      const data = await getAuthors();
+      setAuthors(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAuthorsLoading(false);
+    }
+  }
+
+  // Load statistics from the API
   async function loadStats() {
     try {
       setStatsError("");
+
       const data = await getStats();
       setStats(data);
     } catch (err) {
@@ -77,16 +112,22 @@ function App() {
     }
   }
 
+  // Reload books whenever filters change
   useEffect(() => {
     const controller = new AbortController();
-    loadBooks(controller.signal);
-    return () => controller.abort();
-  }, [search, genre, read, sort, order]);
 
+    loadBooks(controller.signal);
+
+    return () => controller.abort();
+  }, [search, genre, read, authorFilter, sort, order]);
+
+  // Load authors and statistics when the application starts
   useEffect(() => {
+    loadAuthors();
     loadStats();
   }, []);
 
+  // Handle Add Book form changes
   function handleInputChange(event) {
     const { name, value } = event.target;
 
@@ -96,6 +137,7 @@ function App() {
     }));
   }
 
+  // Add a new book
   async function handleAddBook(event) {
     event.preventDefault();
 
@@ -104,10 +146,16 @@ function App() {
       setFormError("");
 
       await createBook({
-        ...newBook,
+        title: newBook.title.trim(),
+        author: newBook.author,
         year: Number(newBook.year),
+        genre: newBook.genre,
         read: false,
         rating: null,
+        tags: newBook.tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
       });
 
       setNewBook({
@@ -115,14 +163,17 @@ function App() {
         author: "",
         year: "",
         genre: "fiction",
+        tags: "",
       });
 
       setShowForm(false);
+
       setSearch("");
       setGenre("");
       setRead("");
-      setSort("id");
-      setOrder("asc");
+      setAuthorFilter("");
+      setSort("createdAt");
+      setOrder("desc");
 
       await loadBooks();
       await loadStats();
@@ -133,6 +184,7 @@ function App() {
     }
   }
 
+  // Toggle a book's read status
   async function handleToggleRead(book) {
     try {
       setActiveBookId(book.id);
@@ -152,12 +204,16 @@ function App() {
     }
   }
 
+  // Update a book's rating
   async function handleRatingChange(book, rating) {
     try {
       setActiveBookId(book.id);
       setError("");
 
-      await patchBook(book.id, { rating });
+      await patchBook(book.id, {
+        rating,
+      });
+
       await loadBooks();
       await loadStats();
     } catch (err) {
@@ -167,6 +223,7 @@ function App() {
     }
   }
 
+  // Delete a book
   async function handleDeleteBook(book) {
     const confirmed = window.confirm(
       `Are you sure you want to delete "${book.title}"?`
@@ -179,6 +236,7 @@ function App() {
       setError("");
 
       await deleteBook(book.id);
+
       await loadBooks();
       await loadStats();
     } catch (err) {
@@ -188,28 +246,32 @@ function App() {
     }
   }
 
+  // Open the Edit form
   function handleEditClick(book) {
     setEditingBookId(book.id);
 
     setEditBook({
       title: book.title,
-      author: book.author,
+      author: book.author?.id || "",
       year: book.year,
       genre: book.genre,
       read: book.read,
       rating: book.rating,
+      tags: book.tags?.join(", ") || "",
     });
   }
 
+  // Handle Edit form changes
   function handleEditInputChange(event) {
     const { name, value } = event.target;
 
     setEditBook((previous) => ({
       ...previous,
-      [name]: name === "year" ? Number(value) : value,
+      [name]: value,
     }));
   }
 
+  // Save edited book
   async function handleUpdateBook(event) {
     event.preventDefault();
 
@@ -218,11 +280,20 @@ function App() {
       setError("");
 
       await updateBook(editingBookId, {
-        ...editBook,
+        title: editBook.title.trim(),
+        author: editBook.author,
         year: Number(editBook.year),
+        genre: editBook.genre,
+        read: editBook.read,
+        rating: editBook.read ? editBook.rating : null,
+        tags: editBook.tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
       });
 
       setEditingBookId(null);
+
       await loadBooks();
       await loadStats();
     } catch (err) {
@@ -237,18 +308,21 @@ function App() {
       <header className="header">
         <div>
           <p className="eyebrow">YOUR PERSONAL LIBRARY</p>
+
           <h1>Reading List</h1>
+
           <p className="subtitle">
             Keep track of the books you love and the stories waiting for you.
           </p>
         </div>
 
         <div className="book-count">
-          <span>{books.length}</span>
+          <span>{stats?.totalBooks ?? books.length}</span>
           <small>Books</small>
         </div>
       </header>
 
+      {/* Statistics */}
       <section className="stats-section">
         <div className="section-heading">
           <h2>Reading Statistics</h2>
@@ -264,17 +338,17 @@ function App() {
           <div className="stats-grid">
             <article className="stat-card">
               <span className="stat-label">Total Books</span>
-              <strong>{stats.total}</strong>
+              <strong>{stats.totalBooks}</strong>
             </article>
 
             <article className="stat-card">
               <span className="stat-label">Books Read</span>
-              <strong>{stats.read}</strong>
+              <strong>{stats.readBooks}</strong>
             </article>
 
             <article className="stat-card">
               <span className="stat-label">Unread Books</span>
-              <strong>{stats.unread}</strong>
+              <strong>{stats.unreadBooks}</strong>
             </article>
 
             <article className="stat-card">
@@ -289,17 +363,23 @@ function App() {
         )}
       </section>
 
+      {/* Books */}
       <section className="book-section">
         <div className="section-heading">
           <h2>My Books</h2>
+
           <button
             className="add-button"
-            onClick={() => setShowForm(!showForm)}
+            onClick={() => {
+              setShowForm(!showForm);
+              setFormError("");
+            }}
           >
             {showForm ? "Close" : "+ Add Book"}
           </button>
         </div>
 
+        {/* Add Book Form */}
         {showForm && (
           <form className="book-form" onSubmit={handleAddBook}>
             <h3>Add a New Book</h3>
@@ -313,14 +393,21 @@ function App() {
               required
             />
 
-            <input
+            <select
               name="author"
-              placeholder="Author"
               value={newBook.author}
               onChange={handleInputChange}
-              maxLength={100}
               required
-            />
+              disabled={authorsLoading}
+            >
+              <option value="">Select an author</option>
+
+              {authors.map((author) => (
+                <option key={author.id} value={author.id}>
+                  {author.name}
+                </option>
+              ))}
+            </select>
 
             <input
               name="year"
@@ -346,9 +433,16 @@ function App() {
               <option value="other">Other</option>
             </select>
 
+            <input
+              name="tags"
+              placeholder="Tags (separate with commas)"
+              value={newBook.tags}
+              onChange={handleInputChange}
+            />
+
             {formError && <p className="error">{formError}</p>}
 
-            <button type="submit" disabled={saving}>
+            <button type="submit" disabled={saving || authorsLoading}>
               {saving ? "Adding..." : "Save Book"}
             </button>
           </form>
@@ -356,21 +450,19 @@ function App() {
 
         <div className="section-heading">
           <h2>My Bookshelf</h2>
-          <span>{books.length} books in your library</span>
+          <span>{books.length} books displayed</span>
         </div>
 
+        {/* Filters */}
         <div className="filters">
           <input
             type="search"
-            placeholder="Search by title or author..."
+            placeholder="Search by title, author or tag..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
 
-          <select
-            value={genre}
-            onChange={(event) => setGenre(event.target.value)}
-          >
+          <select value={genre} onChange={(event) => setGenre(event.target.value)}>
             <option value="">All genres</option>
             <option value="fiction">Fiction</option>
             <option value="non-fiction">Non-Fiction</option>
@@ -390,12 +482,21 @@ function App() {
           </select>
 
           <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value)}
+            value={authorFilter}
+            onChange={(event) => setAuthorFilter(event.target.value)}
           >
-            <option value="id">Default order</option>
+            <option value="">All authors</option>
+
+            {authors.map((author) => (
+              <option key={author.id} value={author.id}>
+                {author.name}
+              </option>
+            ))}
+          </select>
+
+          <select value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="createdAt">Date Added</option>
             <option value="title">Title</option>
-            <option value="author">Author</option>
             <option value="year">Year</option>
             <option value="rating">Rating</option>
           </select>
@@ -410,12 +511,14 @@ function App() {
         </div>
 
         {loading && <p className="status">Loading books...</p>}
+
         {error && <p className="error">{error}</p>}
 
         {!loading && !error && books.length === 0 && (
           <p className="status">No books found.</p>
         )}
 
+        {/* Book Cards */}
         {!loading && !error && books.length > 0 && (
           <div className="book-grid">
             {books.map((book) => (
@@ -429,10 +532,14 @@ function App() {
                 </div>
 
                 <h3>{book.title}</h3>
-                <p className="author">{book.author}</p>
+
+                <p className="author">
+                  {book.author?.name || "Unknown author"}
+                </p>
 
                 <div className="book-details">
                   <span>{book.year}</span>
+
                   <span>
                     {book.rating === null
                       ? "Not rated"
@@ -440,6 +547,18 @@ function App() {
                   </span>
                 </div>
 
+                {/* Tags */}
+                {book.tags?.length > 0 && (
+                  <div className="tags">
+                    {book.tags.map((tag) => (
+                      <span className="tag" key={tag}>
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Edit Form */}
                 {editingBookId === book.id && (
                   <form className="edit-form" onSubmit={handleUpdateBook}>
                     <h4>Edit Book</h4>
@@ -452,13 +571,20 @@ function App() {
                       required
                     />
 
-                    <input
+                    <select
                       name="author"
                       value={editBook.author}
                       onChange={handleEditInputChange}
-                      maxLength={100}
                       required
-                    />
+                    >
+                      <option value="">Select an author</option>
+
+                      {authors.map((author) => (
+                        <option key={author.id} value={author.id}>
+                          {author.name}
+                        </option>
+                      ))}
+                    </select>
 
                     <input
                       name="year"
@@ -483,6 +609,54 @@ function App() {
                       <option value="other">Other</option>
                     </select>
 
+                    <label>
+                      <input
+                        type="checkbox"
+                        name="read"
+                        checked={editBook.read}
+                        onChange={(event) =>
+                          setEditBook((previous) => ({
+                            ...previous,
+                            read: event.target.checked,
+                            rating: event.target.checked
+                              ? previous.rating
+                              : null,
+                          }))
+                        }
+                      />
+                      Read
+                    </label>
+
+                    {editBook.read && (
+                      <select
+                        name="rating"
+                        value={editBook.rating ?? ""}
+                        onChange={(event) =>
+                          setEditBook((previous) => ({
+                            ...previous,
+                            rating:
+                              event.target.value === ""
+                                ? null
+                                : Number(event.target.value),
+                          }))
+                        }
+                      >
+                        <option value="">No rating</option>
+                        {[1, 2, 3, 4, 5].map((rating) => (
+                          <option key={rating} value={rating}>
+                            {rating} / 5
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    <input
+                      name="tags"
+                      placeholder="Tags (separate with commas)"
+                      value={editBook.tags}
+                      onChange={handleEditInputChange}
+                    />
+
                     <button
                       type="submit"
                       disabled={activeBookId === book.id}
@@ -501,6 +675,7 @@ function App() {
                   </form>
                 )}
 
+                {/* Actions */}
                 <div className="book-actions">
                   <button
                     type="button"
