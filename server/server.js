@@ -8,11 +8,21 @@ import Author from "./models/Author.js";
 
 import authorRoutes from "./routes/authors.js";
 import bookRoutes from "./routes/books.js";
+import { register, login, me } from "./routes/auth.js";
+import requireAuth from "./middleware/requireAuth.js";
 
 const app = express();
 export { app };
 
 const PORT = process.env.PORT || 3000;
+// Validate JWT secret
+if (
+  !process.env.JWT_SECRET ||
+  Buffer.byteLength(process.env.JWT_SECRET, "utf8") < 32
+) {
+  console.error("JWT_SECRET must be at least 32 bytes long.");
+  process.exit(1);
+}
 
 const CLIENT_ORIGIN =
   process.env.CLIENT_ORIGIN || "http://localhost:5173";
@@ -27,6 +37,10 @@ app.get("/api/health", (req, res) => {
     message: "Reading List API is running",
   });
 });
+// Authentication routes
+app.post("/api/auth/register", register);
+app.post("/api/auth/login", login);
+app.get("/api/auth/me", requireAuth, me);
 
 // API routes
 app.use("/api/authors", authorRoutes);
