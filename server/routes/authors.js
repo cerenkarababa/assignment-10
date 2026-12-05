@@ -1,23 +1,18 @@
-import express from "express";
+
 import mongoose from "mongoose";
 import Author from "../models/Author.js";
 import Book from "../models/Book.js";
 
-const router = express.Router();
-
-// GET /api/authors
-router.get("/", async (req, res, next) => {
+export async function listAuthors(req, res, next) {
   try {
     const authors = await Author.find().sort({ name: 1 });
-
     return res.status(200).json(authors);
   } catch (error) {
     next(error);
   }
-});
+}
 
-// GET /api/authors/:id
-router.get("/:id", async (req, res, next) => {
+export async function getAuthor(req, res, next) {
   try {
     const { id } = req.params;
 
@@ -35,24 +30,23 @@ router.get("/:id", async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}
 
-// POST /api/authors
-router.post("/", async (req, res, next) => {
+export async function createAuthor(req, res, next) {
   try {
-    const author = await Author.create(req.body);
+    const author = await Author.create({
+      name: req.body.name,
+      born: req.body.born,
+    });
 
-    return res
-      .status(201)
-      .location(`/api/authors/${author.id}`)
-      .json(author);
+    res.location(`/api/authors/${author.id}`);
+    return res.status(201).json(author);
   } catch (error) {
     next(error);
   }
-});
+}
 
-// PUT /api/authors/:id
-router.put("/:id", async (req, res, next) => {
+export async function updateAuthor(req, res, next) {
   try {
     const { id } = req.params;
 
@@ -66,8 +60,13 @@ router.put("/:id", async (req, res, next) => {
       return res.status(404).json({ error: "Author not found" });
     }
 
-    author.name = req.body.name;
-    author.born = req.body.born;
+    if (req.body.name !== undefined) {
+      author.name = req.body.name;
+    }
+
+    if (req.body.born !== undefined) {
+      author.born = req.body.born;
+    }
 
     await author.save();
 
@@ -75,10 +74,9 @@ router.put("/:id", async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}
 
-// DELETE /api/authors/:id
-router.delete("/:id", async (req, res, next) => {
+export async function deleteAuthor(req, res, next) {
   try {
     const { id } = req.params;
 
@@ -92,11 +90,11 @@ router.delete("/:id", async (req, res, next) => {
       return res.status(404).json({ error: "Author not found" });
     }
 
-    const booksByAuthor = await Book.exists({ author: id });
+    const linkedBooks = await Book.exists({ author: id });
 
-    if (booksByAuthor) {
+    if (linkedBooks) {
       return res.status(409).json({
-        error: "Cannot delete author because they have books",
+        error: "Cannot delete author because books are linked to this author",
       });
     }
 
@@ -106,6 +104,4 @@ router.delete("/:id", async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
-
-export default router;
+}
