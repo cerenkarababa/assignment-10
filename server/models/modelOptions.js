@@ -1,3 +1,4 @@
+
 const modelOptions = {
   timestamps: true,
   strict: true,
@@ -6,6 +7,7 @@ const modelOptions = {
       ret.id = ret._id.toString();
       delete ret._id;
       delete ret.__v;
+      delete ret.passwordHash;
       return ret;
     },
   },
