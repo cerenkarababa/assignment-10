@@ -17,8 +17,19 @@ import {
 } from "./api/authors";
 
 import "./App.css";
+import { useAuth } from "./AuthContext.jsx";
+import AuthPage from "./AuthPage.jsx";
 
 function App() {
+  const { user, loading: authLoading, logout } = useAuth();
+
+  if (authLoading) {
+    return <main className="app"><p className="status">Checking session...</p></main>;
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
   const [books, setBooks] = useState([]);
   const [authors, setAuthors] = useState([]);
 
