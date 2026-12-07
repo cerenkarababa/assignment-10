@@ -47,6 +47,7 @@ function ReadingListApp() {
   const [statsError, setStatsError] = useState("");
 
   const [showForm, setShowForm] = useState(false);
+  const [expandedBookId, setExpandedBookId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -875,7 +876,29 @@ function ReadingListApp() {
                       : `★ ${book.rating}/5`}
                   </span>
                 </div>
+                <button
+  type="button"
+  className="details-toggle"
+  onClick={() =>
+    setExpandedBookId(
+      expandedBookId === book.id ? null : book.id
+    )
+  }
+>
+  {expandedBookId === book.id ? "Hide Details" : "View Details"}
+</button>
 
+{expandedBookId === book.id && (
+  <div className="expanded-book-details">
+    <p><strong>Title:</strong> {book.title}</p>
+    <p><strong>Author:</strong> {book.author?.name || "No author assigned"}</p>
+    <p><strong>Genre:</strong> {book.genre}</p>
+    <p><strong>Publication Year:</strong> {book.year}</p>
+    <p><strong>Status:</strong> {book.read ? "Read" : "Unread"}</p>
+    <p><strong>Rating:</strong> {book.rating === null ? "Not rated" : `${book.rating}/5`}</p>
+    <p><strong>Tags:</strong> {book.tags?.length ? book.tags.join(", ") : "No tags"}</p>
+  </div>
+)}
                 {/* Tags */}
                 {book.tags?.length > 0 && (
                   <div className="tags">

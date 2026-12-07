@@ -387,3 +387,33 @@ select:focus {
     padding: 18px;
   }
 }
+.details-toggle {
+  margin-top: 12px;
+  padding: 8px 14px;
+  background: #f3eee7;
+  color: #6b5744;
+  border: 1px solid #e5d9ca;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.details-toggle:hover {
+  background: #e8ded1;
+}
+
+.expanded-book-details {
+  margin-top: 12px;
+  padding: 14px;
+  background: #faf6f0;
+  border: 1px solid #e9e2d8;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #6f6254;
+}
+
+.expanded-book-details p {
+  margin: 7px 0;
+}
