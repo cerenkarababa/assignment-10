@@ -7,6 +7,7 @@ function AuthPage() {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -54,13 +55,20 @@ function AuthPage() {
           />
 
           <input
-            type="password"
+            type={showPassword ? "text" : "password"}
             placeholder="Password (minimum 8 characters)"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             minLength={8}
             required
           />
+
+          <button
+            type="button"
+            onClick={() => setShowPassword((current) => !current)}
+          >
+            {showPassword ? "Hide Password" : "Show Password"}
+          </button>
 
           {error && <p className="error">{error}</p>}
 
