@@ -863,7 +863,7 @@ function ReadingListApp() {
                 <h3>{book.title}</h3>
 
                 <p className="author">
-                  {book.author?.name || "Unknown author"}
+                  {book.author?.name || "No author assigned"}
                 </p>
 
                 <div className="book-details">
