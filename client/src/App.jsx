@@ -389,6 +389,54 @@ function ReadingListApp() {
       setActiveBookId(null);
     }
   }
+    // Export books to a CSV file
+  function handleExportBooks() {
+    const headers = [
+      "Title",
+      "Author",
+      "Year",
+      "Genre",
+      "Read",
+      "Rating",
+      "Tags",
+    ];
+
+    const rows = books.map((book) => [
+      book.title,
+      book.author?.name || "No author assigned",
+      book.year,
+      book.genre,
+      book.read ? "Read" : "Unread",
+      book.rating ?? "",
+      book.tags?.join(", ") || "",
+    ]);
+
+    const escapeCsvValue = (value) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const csvContent = [
+      headers.map(escapeCsvValue).join(","),
+      ...rows.map((row) => row.map(escapeCsvValue).join(",")),
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `reading-list-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <main className="app">
@@ -712,12 +760,30 @@ function ReadingListApp() {
           </form>
         )}
 
-        <div className="section-heading">
+               <div className="section-heading">
           <h2>My Bookshelf</h2>
 
-          <span>
-            {totalCount} books found · {books.length} displayed
-          </span>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              flexWrap: "wrap",
+            }}
+          >
+            <span>
+              {totalCount} books found · {books.length} displayed
+            </span>
+
+            <button
+              type="button"
+              className="add-button"
+              onClick={handleExportBooks}
+              disabled={books.length === 0}
+            >
+              Export Books (CSV)
+            </button>
+          </div>
         </div>
 
         {/* Filters */}
