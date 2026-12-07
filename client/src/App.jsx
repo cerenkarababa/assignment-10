@@ -731,6 +731,18 @@ function ReadingListApp() {
             }}
           />
 
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setPage(1);
+              }}
+            >
+              Clear Search
+            </button>
+          )}
+
           <select
             value={genre}
             onChange={(event) => {
