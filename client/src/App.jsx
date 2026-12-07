@@ -20,16 +20,8 @@ import "./App.css";
 import { useAuth } from "./AuthContext.jsx";
 import AuthPage from "./AuthPage.jsx";
 
-function App() {
-  const { user, loading: authLoading, logout } = useAuth();
-
-  if (authLoading) {
-    return <main className="app"><p className="status">Checking session...</p></main>;
-  }
-
-  if (!user) {
-    return <AuthPage />;
-  }
+function ReadingListApp() {
+  const { user, logout } = useAuth();
   const [books, setBooks] = useState([]);
   const [authors, setAuthors] = useState([]);
 
@@ -410,9 +402,15 @@ function App() {
           </p>
         </div>
 
-        <div className="book-count">
-          <span>{stats?.totalBooks ?? totalCount}</span>
-          <small>Books</small>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+          <div>
+            <small>{user?.email}</small>
+            <button type="button" onClick={logout}>Log Out</button>
+          </div>
+          <div className="book-count">
+            <span>{stats?.totalBooks ?? totalCount}</span>
+            <small>Books</small>
+          </div>
         </div>
       </header>
 
@@ -1061,6 +1059,20 @@ function App() {
       </section>
     </main>
   );
+}
+
+function App() {
+  const { user, loading: authLoading } = useAuth();
+
+  if (authLoading) {
+    return <main className="app"><p className="status">Checking session...</p></main>;
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
+
+  return <ReadingListApp />;
 }
 
 export default App;
