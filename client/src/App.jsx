@@ -822,6 +822,22 @@ function ReadingListApp() {
             <option value={20}>20 per page</option>
             <option value={50}>50 per page</option>
           </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setGenre("");
+              setRead("");
+              setAuthorFilter("");
+              setSort("createdAt");
+              setOrder("desc");
+              setLimit(10);
+              setPage(1);
+            }}
+          >
+            Reset Filters
+          </button>
         </div>
 
         {loading && <p className="status">Loading books...</p>}
